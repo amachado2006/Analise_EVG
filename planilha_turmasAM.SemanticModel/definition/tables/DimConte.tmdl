@@ -1,0 +1,66 @@
+table DimConte
+	lineageTag: 762723b2-46d9-4ce1-b45b-57573dd13732
+
+	measure 'Taxa de Conclusão %' =
+			
+			DIVIDE(
+			    CALCULATE(COUNTROWS(fMatrículas), fMatrículas[sit_matricula] = "CONCLUÍDA"),
+			    COUNTROWS('fMatrículas')
+			) * 100
+		lineageTag: a15bf631-6abd-454f-b57a-07910d0c9b97
+
+	measure 'Taxa da Conclusão %' =
+			
+			DIVIDE(
+			    CALCULATE(COUNTROWS('fMatrículas'), 'fMatrículas'[sit_matricula] = "Concluida"),
+			    COUNTROWS('fMatrículas')
+			) * 100
+		lineageTag: 2051eaf8-09bd-46aa-9326-c89ea1f45a3a
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column cod_conte
+		dataType: int64
+		formatString: 0
+		lineageTag: b42772e1-dfb7-4dc3-ae88-3adf0d889990
+		summarizeBy: none
+		sourceColumn: cod_conte
+
+		annotation SummarizationSetBy = Automatic
+
+	column email_conteudista
+		dataType: string
+		lineageTag: e4dd49cd-e297-4221-8882-18acd2369b85
+		summarizeBy: none
+		sourceColumn: email_conteudista
+
+		annotation SummarizationSetBy = Automatic
+
+	column conteudista
+		dataType: string
+		lineageTag: 187df115-d3a0-433b-a49c-87916245fb33
+		summarizeBy: none
+		sourceColumn: conteudista
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimConte = m
+		mode: import
+		source =
+				let
+				    Fonte = Csv.Document(File.Contents("C:\Users\macha\Documents\CEUB\EVG\amostra_evg (1).csv"),[Delimiter=",", Columns=25, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Cabeçalhos Promovidos" = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
+				    #"Tipo Alterado" = Table.TransformColumnTypes(#"Cabeçalhos Promovidos",{{"cod_matricula", type text}, {"dt_matricula", type datetime}, {"nacionalidade", type text}, {"cod_turma", Int64.Type}, {"nome_turma", type text}, {"modalidade_turma", type text}, {"cod_curso", Int64.Type}, {"nome_curso", type text}, {"carga_horaria", Int64.Type}, {"dt_fim", type datetime}, {"sit_turma", type text}, {"instituicao", type text}, {"municipio_pessoa", type text}, {"uf_pessoa", type text}, {"conteudista", type text}, {"tematica", type text}, {"codigo_pessoa", type text}, {"sexo", type text}, {"idade", Int64.Type}, {"sit_matricula", type text}, {"poder", type text}, {"esfera", type text}, {"email_pessoa", type text}, {"telefone_pessoa", Int64.Type}, {"email_conteudista", type text}}),
+				    #"Outras Colunas Removidas" = Table.SelectColumns(#"Tipo Alterado",{"email_conteudista", "conteudista"}),
+				    #"Duplicatas Removidas" = Table.Distinct(#"Outras Colunas Removidas", {"email_conteudista"}),
+				    #"Linhas Filtradas" = Table.SelectRows(#"Duplicatas Removidas", each [email_conteudista] <> null and [email_conteudista] <> ""),
+				    #"Índice Adicionado" = Table.AddIndexColumn(#"Linhas Filtradas", "Índice", 1, 1, Int64.Type),
+				    #"Colunas Reordenadas" = Table.ReorderColumns(#"Índice Adicionado",{"Índice", "email_conteudista", "conteudista"}),
+				    #"Colunas Renomeadas" = Table.RenameColumns(#"Colunas Reordenadas",{{"Índice", "cod_conte"}})
+				in
+				    #"Colunas Renomeadas"
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+

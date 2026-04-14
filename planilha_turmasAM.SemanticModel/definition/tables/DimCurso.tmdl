@@ -1,0 +1,49 @@
+table DimCurso
+	lineageTag: 9c7f22fd-b7ea-4044-a94e-a7d117e0a7dc
+
+	column cod_curso
+		dataType: int64
+		formatString: 0
+		lineageTag: e5324278-2300-46a8-a6a1-1f2ca72d26e7
+		summarizeBy: none
+		sourceColumn: cod_curso
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome_curso
+		dataType: string
+		lineageTag: f5cf0c00-1cbf-4978-949e-edbf7070bd08
+		summarizeBy: none
+		sourceColumn: nome_curso
+
+		annotation SummarizationSetBy = Automatic
+
+	column carga_horaria
+		dataType: int64
+		formatString: 0
+		lineageTag: 07c6a710-a1d5-4bd5-81f1-f4c7d230f54b
+		summarizeBy: none
+		sourceColumn: carga_horaria
+
+		annotation SummarizationSetBy = Automatic
+
+	partition DimCurso = m
+		mode: import
+		source =
+				let
+				    Fonte = Csv.Document(File.Contents("C:\Users\macha\Documents\CEUB\EVG\amostra_evg (1).csv"),[Delimiter=",", Columns=25, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+				    #"Cabeçalhos Promovidos" = Table.PromoteHeaders(Fonte, [PromoteAllScalars=true]),
+				    #"Tipo Alterado" = Table.TransformColumnTypes(#"Cabeçalhos Promovidos",{{"cod_matricula", type text}, {"dt_matricula", type datetime}, {"nacionalidade", type text}, {"cod_turma", Int64.Type}, {"nome_turma", type text}, {"modalidade_turma", type text}, {"cod_curso", Int64.Type}, {"nome_curso", type text}, {"carga_horaria", Int64.Type}, {"dt_fim", type datetime}, {"sit_turma", type text}, {"instituicao", type text}, {"municipio_pessoa", type text}, {"uf_pessoa", type text}, {"conteudista", type text}, {"tematica", type text}, {"codigo_pessoa", type text}, {"sexo", type text}, {"idade", Int64.Type}, {"sit_matricula", type text}, {"poder", type text}, {"esfera", type text}, {"email_pessoa", type text}, {"telefone_pessoa", Int64.Type}, {"email_conteudista", type text}}),
+				    #"Outras Colunas Removidas" = Table.SelectColumns(#"Tipo Alterado",{"cod_matricula", "cod_curso", "nome_curso", "carga_horaria"}),
+				    #"Colunas Removidas" = Table.RemoveColumns(#"Outras Colunas Removidas",{"cod_matricula"}),
+				    #"Duplicatas Removidas" = Table.Distinct(#"Colunas Removidas", {"cod_curso"}),
+				    #"Linhas Filtradas" = Table.SelectRows(#"Duplicatas Removidas", each [cod_curso] <> null and [cod_curso] <> ""),
+				    #"Linhas Classificadas" = Table.Sort(#"Linhas Filtradas",{{"cod_curso", Order.Ascending}}),
+				    #"Duplicatas Removidas1" = Table.Distinct(#"Linhas Classificadas", {"cod_curso"})
+				in
+				    #"Duplicatas Removidas1"
+
+	annotation PBI_NavigationStepName = Navegação
+
+	annotation PBI_ResultType = Table
+
